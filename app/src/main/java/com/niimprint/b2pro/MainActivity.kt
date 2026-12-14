@@ -78,9 +78,8 @@ import com.niimprint.b2pro.ui.theme.NiimIosTheme
 import kotlinx.coroutines.delay
 
 private enum class ScanPurpose(val title: String, val subtitle: String) {
-    LCSC_MATERIAL("扫描物料二维码", "支持嘉立创原袋二维码与自制物料标签二维码，自动提取型号与盒格"),
+    LCSC_MATERIAL("扫码识别", "支持原嘉立创码、软件物料码与盒子二维码"),
     BOX_LOOKUP("扫码查盒 / 查物料", "扫描盒子码或物料码，立即查看盒内全部物料"),
-    SELECT_BOX_FOR_LCSC("扫描盒子二维码", "扫描目标存储盒上的二维码以绑定该盒"),
     NEW_BOX_CODE("扫描绑定盒子编号", "扫描盒子已有二维码作为该盒子的唯一编号"),
     CELL_MATERIAL("扫描物料放入此格", "扫描嘉立创物料二维码，自动填入型号并记录到当前格子"),
     PCB_MATERIAL_SEARCH("扫描定位 PCB 物料", "扫描原嘉立创物料二维码或自制物料二维码，自动高亮定位"),
@@ -257,14 +256,14 @@ private fun NiimB2ProApp(
     }
 
     val tabs = listOf(
-        IosTabItem("物料盒", Icons.Rounded.Inventory2),
+        IosTabItem("物料", Icons.Rounded.Inventory2),
         IosTabItem("打印", Icons.Rounded.QrCodeScanner),
         IosTabItem("PCB", Icons.Rounded.DeveloperBoard),
         IosTabItem("回收站", Icons.Rounded.RestoreFromTrash),
         IosTabItem("设置", Icons.Rounded.Settings)
     )
     val pageTitles = listOf(
-        "物料盒",
+        "物料",
         "打印",
         "PCB 焊接助手",
         "回收站",
@@ -321,8 +320,6 @@ private fun NiimB2ProApp(
                             scannedPmEvent = scannedPmEvent,
                             onConsumeScannedPm = { scannedPmEvent = null },
                             onRequestScanLcscQr = { launchCameraScan(ScanPurpose.LCSC_MATERIAL) },
-                            onRequestScanBoxLookup = { launchCameraScan(ScanPurpose.BOX_LOOKUP) },
-                            onRequestScanSelectBox = { launchCameraScan(ScanPurpose.SELECT_BOX_FOR_LCSC) },
                             onOpenBoxManager = { selectedTab = 0 }
                         )
                         2 -> PcbScreen(
@@ -378,19 +375,6 @@ private fun NiimB2ProApp(
                         ScanPurpose.BOX_LOOKUP -> {
                             if (vm.handleLookupScan(raw)) {
                                 selectedTab = 0
-                            }
-                        }
-                        ScanPurpose.SELECT_BOX_FOR_LCSC -> {
-                            val parsed = LcscQrCodec.parse(raw)
-                            val code = parsed.boxCode ?: raw.trim()
-                            val matched = vm.storageBoxes.value.firstOrNull {
-                                it.boxCode.equals(code, ignoreCase = true)
-                            }
-                            if (matched != null) {
-                                vm.selectBoxForLcsc(matched.id)
-                                vm.showToast("已切换到盒子「${matched.name}」")
-                            } else {
-                                vm.showToast("未找到编号「$code」，请在物料盒中先创建")
                             }
                         }
                         ScanPurpose.NEW_BOX_CODE -> {

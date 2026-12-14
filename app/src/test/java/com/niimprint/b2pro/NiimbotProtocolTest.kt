@@ -20,6 +20,7 @@ import com.niimprint.b2pro.model.MaterialRestoreCheck
 import com.niimprint.b2pro.model.PcbInventoryMatcher
 import com.niimprint.b2pro.model.PcbProjectRepository
 import com.niimprint.b2pro.model.PcbRestoreCheck
+import com.niimprint.b2pro.model.PrintScanResolution
 import com.niimprint.b2pro.model.QrCodeElement
 import com.niimprint.b2pro.model.QrEccLevel
 import com.niimprint.b2pro.model.RecycleBinConflictChecker
@@ -778,5 +779,53 @@ $multiPcbEpru"""
         )
         assertTrue(conflictByTitlePcbCheck is PcbRestoreCheck.ExistingPcbConflict)
         assertEquals(pcbA.id, (conflictByTitlePcbCheck as PcbRestoreCheck.ExistingPcbConflict).existingBoard.id)
+    }
+
+    @Test
+    fun printPageSmartQrResolutionHandlesBoxMaterialAndExistingInventory() {
+        var box1 = StorageBox.createGrid("电阻盒", "000000001", rows = 2, cols = 2, numericLabels = true)
+        var box2 = StorageBox.createGrid("电容盒", "000000002", rows = 2, cols = 2, numericLabels = true)
+        val box2Cell3 = box2.findCellByLabel("3")!!
+        box2 = box2.addOrUpdateMaterial(box2Cell3.id, "CC0603KRX7R9BB104", "C14663")
+        val allBoxes = listOf(box1, box2)
+
+        // 1. Box QR ({box:...}) switches to that box
+        val resBoxQr = LcscQrCodec.resolveForPrintPage("{box:000000002}", allBoxes, preferredBoxId = box1.id)
+        assertTrue(resBoxQr is PrintScanResolution.SwitchBox)
+        assertEquals(box2.id, (resBoxQr as PrintScanResolution.SwitchBox).box.id)
+
+        // 2. Plain boxCode string also switches to that box
+        val resPlainBox = LcscQrCodec.resolveForPrintPage("000000002", allBoxes, preferredBoxId = box1.id)
+        assertTrue(resPlainBox is PrintScanResolution.SwitchBox)
+        assertEquals(box2.id, (resPlainBox as PrintScanResolution.SwitchBox).box.id)
+
+        // 3. Original LCSC bag QR for a part already in box2 -> auto-switches to box2 & locates cell 3
+        val resExistingLcsc = LcscQrCodec.resolveForPrintPage(
+            "{pbn:123,pc:C14663,pm:CC0603KRX7R9BB104,qty:100}",
+            allBoxes,
+            preferredBoxId = box1.id
+        )
+        assertTrue(resExistingLcsc is PrintScanResolution.MaterialLocated)
+        resExistingLcsc as PrintScanResolution.MaterialLocated
+        assertEquals(box2.id, resExistingLcsc.box.id)
+        assertEquals("3", resExistingLcsc.cell.label)
+        assertTrue(resExistingLcsc.matchedExistingInventory)
+
+        // 4. Our software material QR for a part not yet active -> locates specified box & cell
+        val resLabelQr = LcscQrCodec.resolveForPrintPage(
+            "{pm:0603WAF1002T5E,box:000000001,slot:2}",
+            allBoxes,
+            preferredBoxId = box2.id
+        )
+        assertTrue(resLabelQr is PrintScanResolution.MaterialLocated)
+        resLabelQr as PrintScanResolution.MaterialLocated
+        assertEquals(box1.id, resLabelQr.box.id)
+        assertEquals("2", resLabelQr.cell.label)
+        assertTrue(!resLabelQr.matchedExistingInventory)
+
+        // 5. Brand new LCSC bag QR not in any box -> NewMaterial
+        val resNew = LcscQrCodec.resolveForPrintPage("{pm:STM32F103C8T6,pc:C8734}", allBoxes, preferredBoxId = box1.id)
+        assertTrue(resNew is PrintScanResolution.NewMaterial)
+        assertEquals("STM32F103C8T6", (resNew as PrintScanResolution.NewMaterial).pm)
     }
 }

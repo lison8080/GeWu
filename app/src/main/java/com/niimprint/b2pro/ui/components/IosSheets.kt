@@ -706,10 +706,7 @@ fun SoftwareUpdateSheet(
             }
 
             // Editable Update Server URL
-            IosGroupedSection(
-                title = "更新服务器地址",
-                footer = "支持局域网地址（如 http://192.168.19.103:8899）或公网 HTTPS version.json 清单地址。"
-            ) {
+            IosGroupedSection(title = "更新服务器地址") {
                 Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     IosTextField(
                         value = serverDraft,
@@ -772,10 +769,7 @@ fun DataImportConfirmSheet(
         ) {
             Text("确认导入同步数据", color = c.primaryText, fontSize = 19.sp, fontWeight = FontWeight.Bold)
 
-            IosGroupedSection(
-                title = "勾选需要导入的数据项",
-                footer = "「合并导入」会保留本机已有数据并补充新项（PCB 焊接打勾进度自动合并）；「覆盖恢复」会用所勾选的数据替换本机对应数据。回收站记录按记录 ID 去重合并，不会丢弃本机已有删除记录。"
-            ) {
+            IosGroupedSection(title = "勾选需要导入的数据项") {
                 IosSettingsRow(
                     title = "数据时间",
                     value = timeText,

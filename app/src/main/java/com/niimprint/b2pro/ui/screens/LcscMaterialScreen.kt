@@ -26,13 +26,13 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.ClearAll
-import androidx.compose.material.icons.rounded.ContentCut
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Inventory2
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.Print
 import androidx.compose.material.icons.rounded.QrCodeScanner
-import androidx.compose.material.icons.rounded.Rotate90DegreesCw
-import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -49,11 +49,13 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.niimprint.b2pro.model.LcscQrCodec
+import com.niimprint.b2pro.model.PrintScanResolution
 import com.niimprint.b2pro.render.LabelRenderer
 import com.niimprint.b2pro.ui.PrinterAppViewModel
 import com.niimprint.b2pro.ui.components.BoxGridVisualizer
@@ -70,8 +72,6 @@ fun LcscMaterialScreen(
     scannedPmEvent: Pair<Long, String>?,
     onConsumeScannedPm: () -> Unit,
     onRequestScanLcscQr: () -> Unit,
-    onRequestScanBoxLookup: () -> Unit,
-    onRequestScanSelectBox: () -> Unit,
     onOpenBoxManager: () -> Unit
 ) {
     val c = IosTheme.colors
@@ -106,6 +106,7 @@ fun LcscMaterialScreen(
     var pmDraft by remember(activeSlotIdx, currentSlot?.pm) { mutableStateOf(currentSlot?.pm.orEmpty()) }
     var pcDraft by remember(activeSlotIdx, currentSlot?.pc) { mutableStateOf(currentSlot?.pc.orEmpty()) }
     var hasPendingNewPm by remember(activeSlotIdx) { mutableStateOf(false) }
+    var boxDropdownExpanded by remember { mutableStateOf(false) }
     var scannedBoxCellLock by remember { mutableStateOf<Pair<String, String>?>(null) } // (boxId, cellId)
     var chosenCellId by remember(activeSlotIdx, currentSlot?.cellId, selectedBox?.id, scannedBoxCellLock) {
         mutableStateOf(
@@ -116,59 +117,73 @@ fun LcscMaterialScreen(
         )
     }
 
-    // Consume camera-scanned QR result (supports BOTH original LCSC bag QR & our own printed material label QR!)
+    // Unified smart camera QR handler:
+    // supports original LCSC bag QR, our material label QR, AND box QR!
     LaunchedEffect(scannedPmEvent?.first) {
         if (scannedPmEvent != null) {
             val raw = scannedPmEvent.second
-            val parsed = LcscQrCodec.parse(raw)
-            val extractedPm = parsed.pm ?: raw.trim()
-            pmDraft = extractedPm
-            pcDraft = parsed.pc.orEmpty()
-            hasPendingNewPm = true
+            when (val res = LcscQrCodec.resolveForPrintPage(raw, boxes, selectedBox?.id)) {
+                is PrintScanResolution.SwitchBox -> {
+                    scannedBoxCellLock = null
+                    vm.selectBoxForLcsc(res.box.id)
+                    vm.showToast("已切换到盒子「${res.box.name}」")
+                }
+                is PrintScanResolution.UnknownBox -> {
+                    vm.showToast("未找到盒号「${res.boxCode}」")
+                }
+                is PrintScanResolution.MaterialLocated -> {
+                    pmDraft = res.pm
+                    pcDraft = res.pc
+                    hasPendingNewPm = true
+                    vm.selectBoxForLcsc(res.box.id)
+                    scannedBoxCellLock = res.box.id to res.cell.id
+                    chosenCellId = res.cell.id
 
-            var targetBox = selectedBox
-            var targetCellId = chosenCellId
-            var matchedSlotLabel: String? = null
-            if (!parsed.boxCode.isNullOrBlank()) {
-                val matchedBox = boxes.firstOrNull { it.boxCode.equals(parsed.boxCode, ignoreCase = true) }
-                if (matchedBox != null) {
-                    vm.selectBoxForLcsc(matchedBox.id)
-                    targetBox = matchedBox
-                    val matchedCell = parsed.slotLabel?.let { matchedBox.findCellByLabel(it) }
-                    if (matchedCell != null) {
-                        scannedBoxCellLock = matchedBox.id to matchedCell.id
-                        chosenCellId = matchedCell.id
-                        targetCellId = matchedCell.id
-                        matchedSlotLabel = matchedCell.label
+                    if (scanAutoWrite) {
+                        vm.assignLcscSlot(
+                            slotIndex = activeSlotIdx,
+                            pm = res.pm,
+                            pc = res.pc,
+                            boxId = res.box.id,
+                            cellId = res.cell.id,
+                            autoAdvance = true
+                        )
+                        hasPendingNewPm = false
+                        scannedBoxCellLock = null
+                    } else {
+                        val prefix = if (res.matchedExistingInventory) "已定位现有物料" else "已识别物料标签"
+                        vm.showToast("$prefix：${res.pm} · ${res.box.name} 格${res.cell.label}")
                     }
                 }
-            }
-
-            if (scanAutoWrite && targetBox != null && targetCellId != null) {
-                // Fast scan-to-slot mode: auto-write immediately & jump to next empty cell!
-                vm.assignLcscSlot(
-                    slotIndex = activeSlotIdx,
-                    pm = extractedPm,
-                    pc = parsed.pc.orEmpty(),
-                    boxId = targetBox.id,
-                    cellId = targetCellId,
-                    autoAdvance = true
-                )
-                hasPendingNewPm = false
-                scannedBoxCellLock = null
-                // Move chosenCellId to next empty cell in column-major order for the next bag
-                val ordered = targetBox.sortedCells()
-                val curIdx = ordered.indexOfFirst { it.id == targetCellId }
-                val nextEmptyCell = ordered.drop((curIdx + 1).coerceAtLeast(0))
-                    .firstOrNull { it.items.isEmpty() }
-                    ?: ordered.firstOrNull { it.items.isEmpty() && it.id != targetCellId }
-                if (nextEmptyCell != null) {
-                    chosenCellId = nextEmptyCell.id
+                is PrintScanResolution.NewMaterial -> {
+                    pmDraft = res.pm
+                    pcDraft = res.pc
+                    hasPendingNewPm = true
+                    val targetBox = selectedBox
+                    val targetCellId = chosenCellId
+                    if (scanAutoWrite && targetBox != null && targetCellId != null) {
+                        vm.assignLcscSlot(
+                            slotIndex = activeSlotIdx,
+                            pm = res.pm,
+                            pc = res.pc,
+                            boxId = targetBox.id,
+                            cellId = targetCellId,
+                            autoAdvance = true
+                        )
+                        hasPendingNewPm = false
+                        scannedBoxCellLock = null
+                        val ordered = targetBox.sortedCells()
+                        val curIdx = ordered.indexOfFirst { it.id == targetCellId }
+                        val nextEmptyCell = ordered.drop((curIdx + 1).coerceAtLeast(0))
+                            .firstOrNull { it.items.isEmpty() }
+                            ?: ordered.firstOrNull { it.items.isEmpty() && it.id != targetCellId }
+                        if (nextEmptyCell != null) {
+                            chosenCellId = nextEmptyCell.id
+                        }
+                    } else {
+                        vm.showToast("已识别型号：${res.pm}")
+                    }
                 }
-            } else if (matchedSlotLabel != null && targetBox != null) {
-                vm.showToast("已识别物料标签：$extractedPm · ${targetBox.name} 格$matchedSlotLabel")
-            } else {
-                vm.showToast("已识别型号：$extractedPm")
             }
             onConsumeScannedPm()
         }
@@ -195,50 +210,9 @@ fun LcscMaterialScreen(
             .fillMaxSize()
             .background(c.groupedBackground)
             .verticalScroll(rememberScrollState())
-            .padding(bottom = 24.dp)
+            .padding(top = 12.dp, bottom = 24.dp)
     ) {
-        // 1. Top Quick Action Strip
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .horizontalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 10.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            IosActionChip(
-                label = "扫码查盒",
-                icon = Icons.Rounded.Search,
-                tint = c.blue,
-                onClick = onRequestScanBoxLookup
-            )
-            IosActionChip(
-                label = if (scanAutoWrite) "连扫快录:开" else "连扫快录",
-                icon = Icons.Rounded.Bolt,
-                selected = scanAutoWrite,
-                tint = if (scanAutoWrite) c.blue else c.orange,
-                onClick = { vm.toggleScanAutoWrite(!scanAutoWrite) }
-            )
-            IosActionChip(
-                label = "裁剪虚线",
-                icon = Icons.Rounded.ContentCut,
-                selected = sheet.showCutLines,
-                onClick = { vm.toggleLcscCutLines() }
-            )
-            IosActionChip(
-                label = if (sheet.rotatePmText) "文字竖排" else "文字横排",
-                icon = Icons.Rounded.Rotate90DegreesCw,
-                selected = sheet.rotatePmText,
-                onClick = { vm.toggleLcscRotateText() }
-            )
-            IosActionChip(
-                label = "清空待打",
-                icon = Icons.Rounded.ClearAll,
-                tint = c.red,
-                onClick = { vm.clearAllLcscSlots() }
-            )
-        }
-
-        // 2. Live Dynamic Multi-Split Interactive Preview (automatically matches selected box's MaterialLabelTemplate!)
+        // 1. Live Dynamic Multi-Split Interactive Preview (automatically matches selected box's MaterialLabelTemplate!)
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -327,8 +301,7 @@ fun LcscMaterialScreen(
             }
             Spacer(Modifier.height(8.dp))
             Text(
-                text = (selectedBox?.let { "已自动套用「${it.name}」模板：" } ?: "") +
-                    "${tpl.summaryLabel()} · 已填 ${sheet.filledCount}/${sheet.slotCount}",
+                text = "${tpl.summaryLabel()} · 已填 ${sheet.filledCount}/${sheet.slotCount}",
                 color = c.secondaryText,
                 fontSize = 11.5.sp,
                 fontWeight = FontWeight.Medium
@@ -343,24 +316,46 @@ fun LcscMaterialScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             IosGroupedSection(
-                title = "编辑第 ${safeActiveIdx + 1} 格物料信息（点击上方预览可切换槽位）",
-                footer = "二维码将自动生成仿立创紧凑格式：{pm:型号,box:盒号,slot:格号}，并自动套用所选盒子的物料标签尺寸与拼版。"
-            ) {
-                Column(
-                    modifier = Modifier.padding(14.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
+                title = "第 ${safeActiveIdx + 1} 格",
+                titleTrailing = {
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        Text("物料型号 (pm)", color = c.secondaryText, fontSize = 12.5.sp, fontWeight = FontWeight.Medium)
+                        Row(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(6.dp))
+                                .background(if (scanAutoWrite) c.blue.copy(alpha = 0.14f) else c.secondaryFill)
+                                .border(
+                                    width = if (scanAutoWrite) 0.7.dp else 0.dp,
+                                    color = if (scanAutoWrite) c.blue else Color.Transparent,
+                                    shape = RoundedCornerShape(6.dp)
+                                )
+                                .clickable { vm.toggleScanAutoWrite(!scanAutoWrite) }
+                                .padding(horizontal = 7.dp, vertical = 3.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(2.dp)
+                        ) {
+                            Icon(
+                                Icons.Rounded.Bolt,
+                                contentDescription = "连扫快录",
+                                tint = if (scanAutoWrite) c.blue else c.secondaryText,
+                                modifier = Modifier.size(13.dp)
+                            )
+                            Text(
+                                text = if (scanAutoWrite) "连扫:开" else "连扫快录",
+                                color = if (scanAutoWrite) c.blue else c.secondaryText,
+                                fontSize = 11.5.sp,
+                                fontWeight = if (scanAutoWrite) FontWeight.SemiBold else FontWeight.Medium,
+                                maxLines = 1,
+                                softWrap = false
+                            )
+                        }
                         if (currentSlot != null) {
                             Row(
                                 modifier = Modifier
                                     .clip(RoundedCornerShape(6.dp))
-                                    .background(c.red.copy(alpha = 0.10f))
+                                    .background(c.orange.copy(alpha = 0.13f))
                                     .clickable {
                                         vm.clearLcscSlot(activeSlotIdx)
                                         pmDraft = ""
@@ -372,76 +367,74 @@ fun LcscMaterialScreen(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(3.dp)
                             ) {
-                                Icon(Icons.Rounded.DeleteOutline, contentDescription = "清除此格", tint = c.red, modifier = Modifier.size(13.dp))
-                                Text("清除此格", color = c.red, fontSize = 11.5.sp, fontWeight = FontWeight.Medium)
+                                Icon(Icons.Rounded.DeleteOutline, contentDescription = "清除此格", tint = c.orange, modifier = Modifier.size(13.dp))
+                                Text("清除此格", color = c.orange, fontSize = 11.5.sp, fontWeight = FontWeight.Medium, maxLines = 1, softWrap = false)
+                            }
+                        }
+                        if (sheet.filledCount > 0) {
+                            Row(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(6.dp))
+                                    .background(c.red.copy(alpha = 0.12f))
+                                    .clickable {
+                                        vm.clearAllLcscSlots()
+                                        pmDraft = ""
+                                        pcDraft = ""
+                                        hasPendingNewPm = false
+                                        scannedBoxCellLock = null
+                                    }
+                                    .padding(horizontal = 7.dp, vertical = 3.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(3.dp)
+                            ) {
+                                Icon(Icons.Rounded.ClearAll, contentDescription = "清空待打", tint = c.red, modifier = Modifier.size(13.dp))
+                                Text("清空待打", color = c.red, fontSize = 11.5.sp, fontWeight = FontWeight.Medium, maxLines = 1, softWrap = false)
                             }
                         }
                     }
-
-                    // PM Model Input + Right-side QR Scan Button (supports LCSC bag QR & our material label QR)
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                }
+            ) {
+                // PM Model Input + Right-side QR Scan Button (supports LCSC bag QR & our material label QR)
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(14.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    IosTextField(
+                        value = pmDraft,
+                        onValueChange = {
+                            pmDraft = it
+                            hasPendingNewPm = it.isNotBlank()
+                        },
+                        placeholder = "输入或扫码物料型号",
+                        modifier = Modifier.weight(1f)
+                    )
+                    Box(
+                        modifier = Modifier
+                            .size(42.dp)
+                            .clip(RoundedCornerShape(11.dp))
+                            .background(c.blue.copy(alpha = 0.14f))
+                            .clickable(onClick = onRequestScanLcscQr),
+                        contentAlignment = Alignment.Center
                     ) {
-                        IosTextField(
-                            value = pmDraft,
-                            onValueChange = {
-                                pmDraft = it
-                                hasPendingNewPm = it.isNotBlank()
-                            },
-                            placeholder = "扫描立创码/物料标签码，或手动输入",
-                            modifier = Modifier.weight(1f)
+                        Icon(
+                            imageVector = Icons.Rounded.QrCodeScanner,
+                            contentDescription = "扫描嘉立创或物料标签二维码",
+                            tint = c.blue,
+                            modifier = Modifier.size(21.dp)
                         )
-                        Box(
-                            modifier = Modifier
-                                .size(42.dp)
-                                .clip(RoundedCornerShape(11.dp))
-                                .background(c.blue.copy(alpha = 0.14f))
-                                .clickable(onClick = onRequestScanLcscQr),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.QrCodeScanner,
-                                contentDescription = "扫描嘉立创或物料标签二维码",
-                                tint = c.blue,
-                                modifier = Modifier.size(21.dp)
-                            )
-                        }
                     }
                 }
 
                 IosHairlineDivider()
 
-                // Box & Cell Picker inside card
+                // Box Dropdown Selector & Cell Grid inside card
                 Column(
                     modifier = Modifier.padding(14.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text("存放盒子与格子", color = c.secondaryText, fontSize = 12.5.sp, fontWeight = FontWeight.Medium)
-                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Text(
-                                text = "扫盒码",
-                                color = c.blue,
-                                fontSize = 12.5.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                modifier = Modifier.clickable { onRequestScanSelectBox() }
-                            )
-                            Text(
-                                text = "管理盒子",
-                                color = c.blue,
-                                fontSize = 12.5.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                modifier = Modifier.clickable { onOpenBoxManager() }
-                            )
-                        }
-                    }
-
                     if (boxes.isEmpty()) {
                         Box(
                             modifier = Modifier
@@ -455,45 +448,121 @@ fun LcscMaterialScreen(
                             Text("暂无物料盒，点此去创建盒子和大小格子", color = c.blue, fontSize = 14.sp, fontWeight = FontWeight.Medium)
                         }
                     } else {
-                        // Box selector chips
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .horizontalScroll(rememberScrollState()),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            boxes.forEach { box ->
-                                val isChosen = box.id == selectedBox?.id
-                                Row(
-                                    modifier = Modifier
-                                        .clip(CircleShape)
-                                        .background(if (isChosen) c.blue.copy(alpha = 0.14f) else c.tertiaryFill)
-                                        .border(
-                                            width = 0.8.dp,
-                                            color = if (isChosen) c.blue else c.separator.copy(alpha = 0.5f),
-                                            shape = CircleShape
-                                        )
-                                        .clickable {
+                        // Full-width Box Dropdown Selector (displays name, occupied/total cells, and boxCode)
+                        Box(modifier = Modifier.fillMaxWidth()) {
+                            val occRatio = if (selectedBox == null || selectedBox.cells.isEmpty()) 0f
+                            else selectedBox.occupiedCellsCount.toFloat() / selectedBox.cells.size.toFloat()
+                            val occTint = when {
+                                selectedBox == null || selectedBox.occupiedCellsCount == 0 -> c.tertiaryText
+                                occRatio >= 0.9f -> c.orange
+                                else -> c.green
+                            }
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(42.dp)
+                                    .clip(RoundedCornerShape(11.dp))
+                                    .background(c.tertiaryFill)
+                                    .border(0.6.dp, c.separator.copy(alpha = 0.5f), RoundedCornerShape(11.dp))
+                                    .clickable { boxDropdownExpanded = true }
+                                    .padding(horizontal = 11.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Icon(
+                                    Icons.Rounded.Inventory2,
+                                    contentDescription = null,
+                                    tint = c.blue,
+                                    modifier = Modifier.size(17.dp)
+                                )
+                                Text(
+                                    text = selectedBox?.name ?: "选择物料盒",
+                                    color = c.primaryText,
+                                    fontSize = 14.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                if (selectedBox != null) {
+                                    Text(
+                                        text = "${selectedBox.occupiedCellsCount}/${selectedBox.cells.size}格",
+                                        color = occTint,
+                                        fontSize = 11.5.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        maxLines = 1,
+                                        softWrap = false
+                                    )
+                                    Text(
+                                        text = selectedBox.boxCode,
+                                        color = c.blue,
+                                        fontSize = 11.sp,
+                                        fontFamily = FontFamily.Monospace,
+                                        fontWeight = FontWeight.SemiBold,
+                                        maxLines = 1,
+                                        softWrap = false,
+                                        modifier = Modifier
+                                            .clip(RoundedCornerShape(5.dp))
+                                            .background(c.blue.copy(alpha = 0.11f))
+                                            .padding(horizontal = 6.dp, vertical = 2.dp)
+                                    )
+                                }
+                                Icon(
+                                    Icons.Rounded.KeyboardArrowDown,
+                                    contentDescription = "展开盒子列表",
+                                    tint = c.secondaryText,
+                                    modifier = Modifier.size(19.dp)
+                                )
+                            }
+
+                            DropdownMenu(
+                                expanded = boxDropdownExpanded,
+                                onDismissRequest = { boxDropdownExpanded = false },
+                                modifier = Modifier
+                                    .fillMaxWidth(0.86f)
+                                    .background(c.cardBackground)
+                            ) {
+                                boxes.forEach { box ->
+                                    val isChosen = box.id == selectedBox?.id
+                                    DropdownMenuItem(
+                                        text = {
+                                            Row(
+                                                modifier = Modifier.fillMaxWidth(),
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                            ) {
+                                                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                                    Text(
+                                                        text = box.name,
+                                                        color = if (isChosen) c.blue else c.primaryText,
+                                                        fontSize = 14.sp,
+                                                        fontWeight = if (isChosen) FontWeight.Bold else FontWeight.Medium,
+                                                        maxLines = 1,
+                                                        overflow = TextOverflow.Ellipsis
+                                                    )
+                                                    Text(
+                                                        text = "${box.boxCode} · ${box.occupiedCellsCount}/${box.cells.size}格 · ${box.materialTemplate.summaryLabel()}",
+                                                        color = c.secondaryText,
+                                                        fontSize = 11.5.sp,
+                                                        maxLines = 1,
+                                                        overflow = TextOverflow.Ellipsis
+                                                    )
+                                                }
+                                                if (isChosen) {
+                                                    Icon(
+                                                        Icons.Rounded.Check,
+                                                        contentDescription = "已选中",
+                                                        tint = c.blue,
+                                                        modifier = Modifier.size(18.dp)
+                                                    )
+                                                }
+                                            }
+                                        },
+                                        onClick = {
+                                            boxDropdownExpanded = false
                                             scannedBoxCellLock = null
                                             vm.selectBoxForLcsc(box.id)
                                         }
-                                        .padding(horizontal = 12.dp, vertical = 7.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(5.dp)
-                                ) {
-                                    Icon(
-                                        Icons.Rounded.Inventory2,
-                                        contentDescription = null,
-                                        tint = if (isChosen) c.blue else c.secondaryText,
-                                        modifier = Modifier.size(15.dp)
-                                    )
-                                    Text(
-                                        text = "${box.name} (${box.boxCode})",
-                                        color = if (isChosen) c.blue else c.primaryText,
-                                        fontSize = 12.5.sp,
-                                        fontWeight = if (isChosen) FontWeight.SemiBold else FontWeight.Medium,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
                                     )
                                 }
                             }
@@ -574,19 +643,6 @@ fun LcscMaterialScreen(
                                     }
                                 }
                             }
-
-                            val previewQrText = if (pmDraft.isNotBlank() && targetCell != null) {
-                                LcscQrCodec.encodeMaterialQr(pmDraft, selectedBox.boxCode, targetCell.label)
-                            } else {
-                                "点击已有物料的格子可直接自动录入，或扫码后选空格写入"
-                            }
-                            Text(
-                                text = "二维码内容：$previewQrText",
-                                color = c.tertiaryText,
-                                fontSize = 11.5.sp,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis
-                            )
 
                             IosPrimaryButton(
                                 text = "确认写入 ${slotLabels.getOrElse(safeActiveIdx) { "第 ${safeActiveIdx + 1} 格" }} 并入库",

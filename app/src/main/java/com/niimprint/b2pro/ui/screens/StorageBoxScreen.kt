@@ -27,6 +27,7 @@ import androidx.compose.material.icons.automirrored.rounded.CallSplit
 import androidx.compose.material.icons.automirrored.rounded.Undo
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.ContentCut
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.GridOn
@@ -232,7 +233,6 @@ fun StorageBoxScreen(
                     )
                 }
             },
-            footer = "新建或编辑盒子时可分别设置该盒子的「盒签模板」与「物料标签模板」，在「打印」页选中盒子后会自动套用。"
         ) {
             if (boxes.isEmpty()) {
                 Box(modifier = Modifier.fillMaxWidth().padding(28.dp), contentAlignment = Alignment.Center) {
@@ -454,10 +454,7 @@ private fun CreateBoxSheet(
         ) {
             Text("新建物料收纳盒", color = c.primaryText, fontSize = 19.sp, fontWeight = FontWeight.Bold)
 
-            IosGroupedSection(
-                title = "盒子基本信息",
-                footer = "创建后进入盒子详情，可以自由合并相邻格子为「大格子」或拆分为「小格子」。"
-            ) {
+            IosGroupedSection(title = "盒子基本信息") {
                 Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text("盒子名称", color = c.secondaryText, fontSize = 12.5.sp)
                     IosTextField(value = name, onValueChange = { name = it }, placeholder = "如：0603 电阻盒 / IC 芯片盒")
@@ -756,8 +753,7 @@ internal fun BoxDetailSheet(
                 if (mode == 1) {
                     // Big / Small Cell Customization Controls
                     IosGroupedSection(
-                        title = "调整「${selectedCell.label}」(${selectedCell.sizeTag})",
-                        footer = "合并相邻格子可做成「大格子」，随时可拆回 1×1「小格子」。"
+                        title = "调整「${selectedCell.label}」(${selectedCell.sizeTag})"
                     ) {
                         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             Row(
@@ -858,6 +854,27 @@ internal fun BoxDetailSheet(
                                     onClick = { vm.renumberBoxCells(box.id, numericLabels = true) }
                                 )
                             }
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(c.tertiaryFill)
+                                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(7.dp)
+                                ) {
+                                    Icon(Icons.Rounded.ContentCut, contentDescription = null, tint = c.blue, modifier = Modifier.size(17.dp))
+                                    Text("裁剪虚线", color = c.primaryText, fontSize = 13.5.sp, fontWeight = FontWeight.Medium)
+                                }
+                                IosSwitch(
+                                    checked = box.materialTemplate.showCutLines,
+                                    onCheckedChange = { vm.setBoxMaterialCutLines(box.id, it) }
+                                )
+                            }
                             IosPrimaryButton(
                                 text = "重新定义盒子规格与标签模板",
                                 icon = Icons.Rounded.GridOn,
@@ -884,11 +901,7 @@ internal fun BoxDetailSheet(
                                 contentAlignment = Alignment.Center
                             ) {
                                 Text(
-                                    text = if (selectedCell.archivedItems.isNotEmpty()) {
-                                        "此格已标灰移出（下方保留了原物料，可一键恢复或写入新物料覆盖）"
-                                    } else {
-                                        "此格子目前为空，可在下方扫码或手动放入物料"
-                                    },
+                                    text = if (selectedCell.archivedItems.isNotEmpty()) "原物料已标灰移出" else "此格为空",
                                     color = c.tertiaryText,
                                     fontSize = 13.sp
                                 )
@@ -1209,24 +1222,22 @@ internal fun BoxDetailSheet(
                             IosSwitch(checked = redefineKeepMerges, onCheckedChange = { redefineKeepMerges = it })
                         }
 
-                        // Lossless Material Preservation Notice
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(if (outOfBoundsMaterials > 0) c.orange.copy(alpha = 0.14f) else c.green.copy(alpha = 0.12f))
-                                .padding(10.dp)
-                        ) {
-                            Text(
-                                text = if (outOfBoundsMaterials > 0) {
-                                    "提示：当前盒内共 ${box.totalMaterialsCount} 种物料，其中 $outOfBoundsMaterials 种位于超出新尺寸的格子里，保存时将自动迁入最近的保留格，绝不丢失。"
-                                } else {
-                                    "安全保留：当前盒内共 ${box.totalMaterialsCount} 种物料，重定义后将全部按原格位完整保留。"
-                                },
-                                color = if (outOfBoundsMaterials > 0) c.orange else c.green,
-                                fontSize = 12.sp,
-                                lineHeight = 16.sp
-                            )
+                        // Only show preservation notice when shrinking would migrate out-of-bounds materials
+                        if (outOfBoundsMaterials > 0) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(c.orange.copy(alpha = 0.14f))
+                                    .padding(10.dp)
+                            ) {
+                                Text(
+                                    text = "$outOfBoundsMaterials 种物料超出新尺寸，保存时将自动迁入最近的保留格。",
+                                    color = c.orange,
+                                    fontSize = 12.sp,
+                                    lineHeight = 16.sp
+                                )
+                            }
                         }
                     }
                 }
@@ -1326,10 +1337,7 @@ private fun BoxTemplateEditorSection(
         LabelRenderer.renderPreview(sampleBox.toBoxQrDocument(), targetWidthPx = 280).asImageBitmap()
     }
 
-    IosGroupedSection(
-        title = "盒子标签模板（贴在盒子外侧）",
-        footer = "不同物料盒可用不同尺寸贴纸，打印盒码时自动按此模板排版。"
-    ) {
+    IosGroupedSection(title = "盒子标签模板") {
         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -1349,8 +1357,7 @@ private fun BoxTemplateEditorSection(
                         .padding(2.dp)
                 )
                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    Text("当前规格：${template.summaryLabel()}", color = c.primaryText, fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold)
-                    Text("二维码自动居中，剩余区域显示盒号", color = c.tertiaryText, fontSize = 11.5.sp)
+                    Text(template.summaryLabel(), color = c.primaryText, fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold)
                 }
             }
 
@@ -1469,10 +1476,7 @@ private fun MaterialTemplateEditorSection(
         LabelRenderer.renderPreview(doc, targetWidthPx = 300).asImageBitmap()
     }
 
-    IosGroupedSection(
-        title = "对应物料标签模板（打印页自动套用）",
-        footer = "在「打印」页选中该盒子时，会自动切换至此模板的纸张尺寸、拼版格数与二维码大小。"
-    ) {
+    IosGroupedSection(title = "物料标签模板") {
         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -1505,7 +1509,6 @@ private fun MaterialTemplateEditorSection(
                         fontSize = 11.5.sp,
                         fontWeight = FontWeight.Medium
                     )
-                    Text("最多每张纸排 ${template.slotCount} 枚物料贴纸", color = c.tertiaryText, fontSize = 11.sp)
                 }
             }
 
@@ -1525,7 +1528,15 @@ private fun MaterialTemplateEditorSection(
                         label = preset.summaryLabel(),
                         icon = Icons.Rounded.GridOn,
                         selected = selected,
-                        onClick = { onChange(preset) }
+                        onClick = {
+                            onChange(
+                                preset.copy(
+                                    showSlotInQrCenter = template.showSlotInQrCenter,
+                                    showCutLines = template.showCutLines,
+                                    rotatePmText = template.rotatePmText
+                                )
+                            )
+                        }
                     )
                 }
             }
@@ -1617,7 +1628,7 @@ private fun MaterialTemplateEditorSection(
         )
         IosHairlineDivider()
         IosSettingsRow(
-            title = "打印裁切虚线",
+            title = "裁剪虚线",
             trailing = {
                 IosSwitch(
                     checked = template.showCutLines,

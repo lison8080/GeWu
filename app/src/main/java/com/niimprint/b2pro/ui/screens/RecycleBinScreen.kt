@@ -186,10 +186,7 @@ fun RecycleBinScreen(vm: PrinterAppViewModel) {
         // 4. Content List by Category
         when (subTab) {
             0 -> {
-                IosGroupedSection(
-                    title = "已删除的物料 (${filteredMaterials.size})",
-                    footer = "恢复时自动检查原格位状态：若原格位空闲直接放回；若已被其他物料占用或原盒已删，会引导你共存、替换或另选新格位。"
-                ) {
+                IosGroupedSection(title = "已删除的物料 (${filteredMaterials.size})") {
                     if (filteredMaterials.isEmpty()) {
                         EmptyTrashPlaceholder("暂无已删除的物料记录")
                     } else {
@@ -301,10 +298,7 @@ fun RecycleBinScreen(vm: PrinterAppViewModel) {
             }
 
             1 -> {
-                IosGroupedSection(
-                    title = "已删除的物料盒 (${filteredBoxes.size})",
-                    footer = "若恢复的物料盒与现有盒子编号冲突，可自由选择「合并到现有盒子」「生成新编号另存」或「覆盖现有盒子（原盒转入回收站）」。"
-                ) {
+                IosGroupedSection(title = "已删除的物料盒 (${filteredBoxes.size})") {
                     if (filteredBoxes.isEmpty()) {
                         EmptyTrashPlaceholder("暂无已删除的物料盒")
                     } else {
@@ -412,10 +406,7 @@ fun RecycleBinScreen(vm: PrinterAppViewModel) {
             }
 
             else -> {
-                IosGroupedSection(
-                    title = "已删除的 PCB 项目 (${filteredPcbs.size})",
-                    footer = "恢复 PCB 时完整保留原有焊接打勾进度；若与现有同名 PCB 冲突，可合并进度、另存副本或覆盖。"
-                ) {
+                IosGroupedSection(title = "已删除的 PCB 项目 (${filteredPcbs.size})") {
                     if (filteredPcbs.isEmpty()) {
                         EmptyTrashPlaceholder("暂无已删除的 PCB 项目")
                     } else {

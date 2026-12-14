@@ -695,6 +695,20 @@ class PrinterAppViewModel(application: Application) : AndroidViewModel(applicati
         }
     }
 
+    fun setBoxMaterialCutLines(boxId: String, showCutLines: Boolean) {
+        updateBoxes { list ->
+            list.map {
+                if (it.id == boxId) {
+                    it.copy(materialTemplate = it.materialTemplate.copy(showCutLines = showCutLines))
+                } else it
+            }
+        }
+        if (_selectedBoxIdForLcsc.value == boxId) {
+            val nextTpl = _lcscSheet.value.template.copy(showCutLines = showCutLines)
+            _lcscSheet.value = _lcscSheet.value.copy(template = nextTpl)
+        }
+    }
+
     fun renumberBoxCells(boxId: String, numericLabels: Boolean) {
         pushBoxUndoSnapshot(boxId)
         updateBoxes { list ->

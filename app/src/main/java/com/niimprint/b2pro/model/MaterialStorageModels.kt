@@ -80,8 +80,111 @@ object LcscQrCodec {
         return "{box:${sanitizeField(boxCode)}}"
     }
 
+    /**
+     * Unified smart resolver for the Print page QR scanner:
+     * 1) Box QR (`{box:...}` or plain text matching an existing boxCode) -> SwitchBox / UnknownBox
+     * 2) Software material QR (`{pm:...,box:...,slot:...}`) or original LCSC bag QR (`{pm:...,pc:...}`):
+     *    - If the material already exists in any storage box, auto-locate that box & cell!
+     *    - Else if the QR itself carries a valid boxCode + slotLabel, locate that box & cell!
+     *    - Else treat as a brand-new material to place in the current box.
+     */
+    fun resolveForPrintPage(
+        rawInput: String,
+        boxes: List<StorageBox>,
+        preferredBoxId: String? = null
+    ): PrintScanResolution {
+        val raw = rawInput.trim()
+        val parsed = parse(raw)
+
+        // 1. Explicit Box-only QR ({box:BOX01})
+        if (parsed.pm.isNullOrBlank() && !parsed.boxCode.isNullOrBlank()) {
+            val matchedBox = boxes.firstOrNull { it.boxCode.equals(parsed.boxCode, ignoreCase = true) }
+            return if (matchedBox != null) PrintScanResolution.SwitchBox(matchedBox)
+            else PrintScanResolution.UnknownBox(parsed.boxCode)
+        }
+
+        // 2. Plain text QR/barcode directly matching an existing boxCode (e.g. "000000001")
+        if (parsed.pm.isNullOrBlank() && parsed.boxCode.isNullOrBlank()) {
+            val plainBox = boxes.firstOrNull { it.boxCode.equals(raw, ignoreCase = true) }
+            if (plainBox != null) return PrintScanResolution.SwitchBox(plainBox)
+        }
+
+        val extractedPm = parsed.pm?.takeIf { it.isNotBlank() } ?: raw
+        val extractedPc = parsed.pc.orEmpty()
+
+        // 3. If QR includes boxCode + slotLabel, check if that exact location holds the material first
+        val qrBox = parsed.boxCode?.let { code ->
+            boxes.firstOrNull { it.boxCode.equals(code, ignoreCase = true) }
+        }
+        val qrCell = if (qrBox != null && !parsed.slotLabel.isNullOrBlank()) {
+            qrBox.findCellByLabel(parsed.slotLabel)
+        } else null
+
+        if (qrBox != null && qrCell != null && qrCell.items.any { matchesMaterial(it, extractedPm, extractedPc) }) {
+            return PrintScanResolution.MaterialLocated(
+                pm = extractedPm,
+                pc = extractedPc,
+                box = qrBox,
+                cell = qrCell,
+                matchedExistingInventory = true
+            )
+        }
+
+        // 4. Search active inventory across all boxes (prefer currently selected box first)
+        val orderedBoxes = if (preferredBoxId != null) {
+            boxes.sortedByDescending { it.id == preferredBoxId }
+        } else boxes
+
+        for (box in orderedBoxes) {
+            val cell = box.sortedCells().firstOrNull { c ->
+                c.items.any { matchesMaterial(it, extractedPm, extractedPc) }
+            }
+            if (cell != null) {
+                return PrintScanResolution.MaterialLocated(
+                    pm = extractedPm,
+                    pc = extractedPc,
+                    box = box,
+                    cell = cell,
+                    matchedExistingInventory = true
+                )
+            }
+        }
+
+        // 5. Not in active inventory yet, but software material QR specifies a valid box + slot
+        if (qrBox != null && qrCell != null) {
+            return PrintScanResolution.MaterialLocated(
+                pm = extractedPm,
+                pc = extractedPc,
+                box = qrBox,
+                cell = qrCell,
+                matchedExistingInventory = false
+            )
+        }
+
+        return PrintScanResolution.NewMaterial(pm = extractedPm, pc = extractedPc)
+    }
+
+    private fun matchesMaterial(item: StoredMaterial, pm: String, pc: String): Boolean {
+        if (pm.isNotBlank() && item.pm.equals(pm, ignoreCase = true)) return true
+        if (pc.isNotBlank() && item.pc.equals(pc, ignoreCase = true)) return true
+        return false
+    }
+
     private fun sanitizeField(value: String): String =
         value.trim().replace("{", "").replace("}", "").replace(",", " ")
+}
+
+sealed interface PrintScanResolution {
+    data class SwitchBox(val box: StorageBox) : PrintScanResolution
+    data class UnknownBox(val boxCode: String) : PrintScanResolution
+    data class MaterialLocated(
+        val pm: String,
+        val pc: String,
+        val box: StorageBox,
+        val cell: StorageCell,
+        val matchedExistingInventory: Boolean
+    ) : PrintScanResolution
+    data class NewMaterial(val pm: String, val pc: String) : PrintScanResolution
 }
 
 data class StoredMaterial(

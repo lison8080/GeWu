@@ -614,7 +614,13 @@ fun IosTextField(
             .padding(horizontal = 12.dp, vertical = 10.dp)
     ) {
         if (value.isEmpty()) {
-            Text(text = placeholder, color = c.tertiaryText, fontSize = 14.5.sp)
+            Text(
+                text = placeholder,
+                color = c.tertiaryText,
+                fontSize = 14.5.sp,
+                maxLines = if (singleLine) 1 else maxLines,
+                overflow = TextOverflow.Ellipsis
+            )
         }
         BasicTextField(
             value = value,

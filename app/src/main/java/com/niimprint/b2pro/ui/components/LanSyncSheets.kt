@@ -136,10 +136,7 @@ fun LanShareBackupSheet(
 
             // User-selectable data items to share over LAN
             val sel = state.selection
-            IosGroupedSection(
-                title = "选择要共享的数据项",
-                footer = "开关实时生效，无需重启共享；「嘉立创登录态」仅建议在本人信任设备间同步。"
-            ) {
+            IosGroupedSection(title = "选择要共享的数据项") {
                 IosSettingsRow(
                     title = "物料盒与库存",
                     subtitle = "${state.boxCount} 个物料盒 · ${state.materialCount} 种物料（含标签模板）",
@@ -247,10 +244,10 @@ fun LanShareBackupSheet(
                     )
 
                     Text(
-                        text = "在另一台手机打开「设置 → 从局域网设备导入数据」，可直接自动发现本机、扫描上方二维码或输入 IP 拉取。",
+                        text = "另一台手机在「设置 → 从局域网设备导入数据」即可拉取",
                         color = c.secondaryText,
-                        fontSize = 12.5.sp,
-                        lineHeight = 17.sp
+                        fontSize = 12.sp,
+                        lineHeight = 16.sp
                     )
 
                     if (state.downloadCount > 0) {
@@ -368,10 +365,7 @@ fun LanReceiveBackupSheet(
             }
 
             // 1. Auto-discovered LAN Peers
-            IosGroupedSection(
-                title = "局域网内发现的设备 (${state.peers.size})",
-                footer = "在另一台手机打开「设置 → 局域网发送本机数据」后，会自动出现在上方列表。"
-            ) {
+            IosGroupedSection(title = "局域网内发现的设备 (${state.peers.size})") {
                 if (state.peers.isEmpty()) {
                     Row(
                         modifier = Modifier
@@ -445,10 +439,7 @@ fun LanReceiveBackupSheet(
             }
 
             // 2. Scan QR or Manual IP
-            IosGroupedSection(
-                title = "扫码直连 / 手动输入局域网 IP",
-                footer = "如果路由器限制了局域网广播发现，可直接扫发送方屏幕上的二维码或输入其 IP 地址（默认端口 18899）。"
-            ) {
+            IosGroupedSection(title = "扫码直连 / 手动输入局域网 IP") {
                 Column(
                     modifier = Modifier.padding(14.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp)

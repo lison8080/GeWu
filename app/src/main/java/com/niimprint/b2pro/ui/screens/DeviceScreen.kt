@@ -240,7 +240,6 @@ fun DeviceScreen(
         IosGroupedSection(title = "蓝牙连接") {
             IosSettingsRow(
                 title = "发现已连设备自动连接",
-                subtitle = "打开 App 或扫描时发现以前连过的打印机自动接入",
                 icon = Icons.Rounded.Bluetooth,
                 iconTint = c.green,
                 trailing = {
@@ -278,10 +277,7 @@ fun DeviceScreen(
         }
 
         // 3. Default Print Preferences
-        IosGroupedSection(
-            title = "默认打印参数",
-            footer = "精臣 B2 Pro 原生支持 300 DPI 高清黑白与 16 级硬件灰度打印；日常文字与条码建议使用浓度 3。"
-        ) {
+        IosGroupedSection(title = "默认打印参数") {
             Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Rounded.Contrast, contentDescription = null, tint = c.orange, modifier = Modifier.size(18.dp))
@@ -331,7 +327,6 @@ fun DeviceScreen(
             IosHairlineDivider()
             IosSettingsRow(
                 title = "打印水平镜像翻转",
-                subtitle = "若真机打印出纸左右镜像，可开启此项校正",
                 trailing = {
                     IosSwitch(
                         checked = config.mirrorHorizontal,
@@ -354,7 +349,6 @@ fun DeviceScreen(
                 IosHairlineDivider(startIndent = 58.dp)
                 IosSettingsRow(
                     title = "标签纸定位校准",
-                    subtitle = "换纸后如出纸偏移可点击校准",
                     icon = Icons.Rounded.Build,
                     iconTint = c.orange,
                     showChevron = true,
@@ -402,13 +396,9 @@ fun DeviceScreen(
         }
 
         // 6. Data Backup & Share (LAN Device Sync + File)
-        IosGroupedSection(
-            title = "数据备份与迁移",
-            footer = "局域网互传无需任何中转服务器：发送方开启共享后，接收方可自动发现、扫码或输 IP 直接导入并选择智能合并或覆盖。"
-        ) {
+        IosGroupedSection(title = "数据备份与迁移") {
             IosSettingsRow(
                 title = "从局域网设备导入数据",
-                subtitle = "自动发现同 Wi-Fi 共享中的设备，或扫码/输入 IP 导入",
                 icon = Icons.Rounded.Devices,
                 iconTint = c.blue,
                 showChevron = true,
@@ -417,7 +407,6 @@ fun DeviceScreen(
             IosHairlineDivider(startIndent = 58.dp)
             IosSettingsRow(
                 title = "局域网发送本机数据",
-                subtitle = "开启本机共享并生成二维码，供其他手机一键拉取",
                 icon = Icons.Rounded.WifiTethering,
                 iconTint = c.green,
                 showChevron = true,
@@ -426,7 +415,6 @@ fun DeviceScreen(
             IosHairlineDivider(startIndent = 58.dp)
             IosSettingsRow(
                 title = "导出并分享到微信 / QQ",
-                subtitle = "一键生成备份文件并调起系统分享",
                 icon = Icons.Rounded.Share,
                 iconTint = c.teal,
                 showChevron = true,

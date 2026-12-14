@@ -844,10 +844,7 @@ private fun PcbLoadedWorkspace(
         }
 
         // 6. Grouped BOM List with Live Box Matching & Per-Component Soldering Chips
-        IosGroupedSection(
-            title = "BOM 物料清单 (${filteredGroups.size})",
-            footer = "点击型号或位号可在上方 PCB 图联动高亮全部同型号焊盘；点击绿色盒格标签可直接跳转到对应物料盒。"
-        ) {
+        IosGroupedSection(title = "BOM 物料清单 (${filteredGroups.size})") {
             if (filteredGroups.isEmpty()) {
                 Box(
                     modifier = Modifier
@@ -1138,10 +1135,7 @@ private fun PcbEmptyState(
             modifier = Modifier.fillMaxWidth()
         )
 
-        IosGroupedSection(
-            title = "支持的核心功能",
-            footer = "小提示：登录嘉立创后会记住登录状态，随时可切换云端任意项目中的 PCB；也支持从微信/QQ直接用轻印 Pro 打开本地工程。"
-        ) {
+        IosGroupedSection(title = "核心功能") {
             Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 PcbFeatureLine("嘉立创云端直连", "一键登录并拉取个人及团队空间全部项目，自由挑选任意项目中的 PCB")
                 PcbFeatureLine("交互式 2D PCB 视图", "支持板框、焊盘、走线、过孔、丝印，双指缩放与顶/底层镜像切换")
