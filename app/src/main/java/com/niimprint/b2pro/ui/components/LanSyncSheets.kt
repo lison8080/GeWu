@@ -376,7 +376,7 @@ fun LanReceiveBackupSheet(
                     ) {
                         CircularProgressIndicator(color = c.blue, modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
                         Spacer(Modifier.size(10.dp))
-                        Text("正在搜索局域网内共享中的轻印 Pro…", color = c.tertiaryText, fontSize = 13.sp)
+                        Text("正在搜索局域网内共享中的格物…", color = c.tertiaryText, fontSize = 13.sp)
                     }
                 } else {
                     state.peers.forEachIndexed { idx, peer ->

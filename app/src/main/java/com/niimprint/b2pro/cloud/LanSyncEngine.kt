@@ -77,7 +77,7 @@ object LanSyncEngine {
         val brand = runCatching { Build.BRAND.orEmpty() }.getOrDefault("")
         val model = runCatching { Build.MODEL.orEmpty() }.getOrDefault("")
         val combined = when {
-            model.isBlank() && brand.isBlank() -> "轻印 Pro 设备"
+            model.isBlank() && brand.isBlank() -> "格物 设备"
             model.startsWith(brand, ignoreCase = true) -> model
             brand.isBlank() -> model
             else -> "${brand.replaceFirstChar { it.uppercase() }} $model"
@@ -203,7 +203,7 @@ object LanSyncEngine {
             ?: return null
         val port = SimpleJson.asInt(obj["port"]) ?: DEFAULT_HTTP_PORT
         return LanPeerInfo(
-            deviceName = SimpleJson.asString(obj["name"]).orEmpty().ifBlank { "轻印 Pro 设备" },
+            deviceName = SimpleJson.asString(obj["name"]).orEmpty().ifBlank { "格物 设备" },
             ip = ip,
             port = port,
             boxCount = SimpleJson.asInt(obj["boxes"]) ?: 0,
@@ -378,7 +378,7 @@ object LanSyncEngine {
                         else -> {
                             val html = """<!doctype html><html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
                                 <body style="font-family:-apple-system,sans-serif;padding:24px;background:#f2f2f7;color:#111">
-                                <h2>轻印 Pro · 局域网数据同步</h2>
+                                <h2>格物 · 局域网数据同步</h2>
                                 <p>设备：$deviceName（$boxCount 个物料盒 · $materialCount 种物料 · $templateCount 个模板 · $pcbCount 块 PCB · 回收站 $recycleCount 项）</p>
                                 <p><a href="/backup.json" style="display:inline-block;padding:12px 20px;background:#007aff;color:#fff;border-radius:10px;text-decoration:none;font-weight:600">下载备份文件 (backup.json)</a></p>
                                 </body></html>""".trimIndent().toByteArray(StandardCharsets.UTF_8)

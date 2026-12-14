@@ -1,7 +1,7 @@
 {
-  "versionCode": 49,
-  "versionName": "2.1.5",
+  "versionCode": 50,
+  "versionName": "2.2.0",
   "apkUrl": "/download",
-  "releaseNotes": "1. 底部导航栏与顶部标题「物料盒」更名为「物料」",
+  "releaseNotes": "1. 软件正式更名为「格物」，同步焕新「大小格 + 二维码 + 焊点」极简自适应应用图标\n2. 保持原包名与数据结构 100% 兼容，可直接覆盖升级且本地物料盒、PCB、回收站及旧备份数据完整保留",
   "forceUpdate": false
 }

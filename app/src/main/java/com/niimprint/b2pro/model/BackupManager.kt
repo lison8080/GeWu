@@ -51,7 +51,7 @@ object BackupManager {
 
     fun suggestedFileName(): String {
         val stamp = SimpleDateFormat("yyyyMMdd_HHmm", Locale.getDefault()).format(Date())
-        return "轻印Pro物料备份_$stamp.json"
+        return "格物物料备份_$stamp.json"
     }
 
     fun serializeBundle(bundle: AppBackupBundle): String {
@@ -88,7 +88,7 @@ object BackupManager {
         if (!root.has("boxes") && !root.has("userTemplates") && !root.has("pcbBoards") &&
             !root.has("recycleBin") && !root.has("jlcSession")
         ) {
-            throw IllegalArgumentException("不是有效的轻印 Pro 备份文件")
+            throw IllegalArgumentException("不是有效的格物备份文件")
         }
         val boxesArr = root.optJSONArray("boxes") ?: JSONArray()
         val boxes = (0 until boxesArr.length()).map { boxFromJson(boxesArr.getJSONObject(it)) }
@@ -232,8 +232,8 @@ object BackupManager {
         val shareIntent = Intent(Intent.ACTION_SEND).apply {
             type = "application/json"
             putExtra(Intent.EXTRA_STREAM, uri)
-            putExtra(Intent.EXTRA_SUBJECT, "轻印 Pro 物料数据备份")
-            putExtra(Intent.EXTRA_TEXT, "轻印 Pro 物料盒备份（${bundle.boxes.size} 个盒子，${bundle.totalMaterialsCount} 种物料）")
+            putExtra(Intent.EXTRA_SUBJECT, "格物 物料数据备份")
+            putExtra(Intent.EXTRA_TEXT, "格物 物料盒备份（${bundle.boxes.size} 个盒子，${bundle.totalMaterialsCount} 种物料）")
             clipData = ClipData.newUri(context.contentResolver, file.name, uri)
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }

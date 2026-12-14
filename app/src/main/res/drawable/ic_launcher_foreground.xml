@@ -4,31 +4,41 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- Top label paper -->
+    <!-- Subtle outer tray glow -->
+    <path
+        android:fillColor="#26FFFFFF"
+        android:pathData="M34,26h40c4.4,0 8,3.6 8,8v40c0,4.4 -3.6,8 -8,8H34c-4.4,0 -8,-3.6 -8,-8V34C26,29.6 29.6,26 34,26z" />
+    <!-- Top-left small cell (white) -->
     <path
         android:fillColor="#FFFFFFFF"
-        android:pathData="M36,24h36c2.2,0 4,1.8 4,4v14H32V28C32,25.8 33.8,24 36,24z" />
-    <!-- Printer body -->
-    <path
-        android:fillColor="#FFF2F2F7"
-        android:pathData="M28,40h52c4.4,0 8,3.6 8,8v18c0,4.4 -3.6,8 -8,8H28c-4.4,0 -8,-3.6 -8,-8V48C20,43.6 23.6,40 28,40z" />
-    <!-- Green LED dot -->
-    <path
-        android:fillColor="#FF34C759"
-        android:pathData="M74,50m-3,0a3,3 0,1 1,6 0a3,3 0,1 1,-6 0" />
-    <!-- Output slot -->
-    <path
-        android:fillColor="#FF1C1C1E"
-        android:pathData="M32,62h44v4H32z" />
-    <!-- Printed label coming out -->
-    <path
-        android:fillColor="#FFFFFFFF"
-        android:pathData="M34,64h40v18c0,2.2 -1.8,4 -4,4H38c-2.2,0 -4,-1.8 -4,-4V64z" />
-    <!-- Label text lines -->
+        android:pathData="M35,31h13c2.2,0 4,1.8 4,4v13c0,2.2 -1.8,4 -4,4H35c-2.2,0 -4,-1.8 -4,-4V35C31,32.8 32.8,31 35,31z" />
+    <!-- QR / precision square inside top-left cell -->
     <path
         android:fillColor="#FF0A84FF"
-        android:pathData="M41,70h26v3H41z" />
+        android:pathData="M37,37h9v9h-9z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M39.5,39.5h4v4h-4z" />
+    <!-- Bottom-left small cell (soft white) -->
+    <path
+        android:fillColor="#EBF2F7FF"
+        android:pathData="M35,56h13c2.2,0 4,1.8 4,4v13c0,2.2 -1.8,4 -4,4H35c-2.2,0 -4,-1.8 -4,-4V60C31,57.8 32.8,56 35,56z" />
+    <!-- Solder / stock green indicator dot -->
+    <path
+        android:fillColor="#FF34C759"
+        android:pathData="M41.5,66.5m-4.5,0a4.5,4.5 0,1 1,9 0a4.5,4.5 0,1 1,-9 0" />
+    <!-- Right big merged cell (pure white) -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M60,31h13c2.2,0 4,1.8 4,4v38c0,2.2 -1.8,4 -4,4H60c-2.2,0 -4,-1.8 -4,-4V35C56,32.8 57.8,31 60,31z" />
+    <!-- Label / IC pad accent bars inside big cell -->
+    <path
+        android:fillColor="#FF0A84FF"
+        android:pathData="M61.5,39h10c1,0 1.8,0.8 1.8,1.8s-0.8,1.8 -1.8,1.8h-10c-1,0 -1.8,-0.8 -1.8,-1.8S60.5,39 61.5,39z" />
+    <path
+        android:fillColor="#FF5AC8FA"
+        android:pathData="M61.5,47h7c1,0 1.8,0.8 1.8,1.8s-0.8,1.8 -1.8,1.8h-7c-1,0 -1.8,-0.8 -1.8,-1.8S60.5,47 61.5,47z" />
     <path
         android:fillColor="#FF8E8E93"
-        android:pathData="M41,76h18v2.5H41z" />
+        android:pathData="M61.5,65h10c1,0 1.8,0.8 1.8,1.8s-0.8,1.8 -1.8,1.8h-10c-1,0 -1.8,-0.8 -1.8,-1.8S60.5,65 61.5,65z" />
 </vector>

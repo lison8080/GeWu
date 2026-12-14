@@ -601,7 +601,7 @@ fun SoftwareUpdateSheet(
                         Text("当前版本 v${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})", color = c.secondaryText, fontSize = 13.sp)
                     }
                     UpdateStage.UP_TO_DATE -> {
-                        Text("轻印 Pro 已是最新版本", color = c.primaryText, fontSize = 16.5.sp, fontWeight = FontWeight.SemiBold)
+                        Text("格物 已是最新版本", color = c.primaryText, fontSize = 16.5.sp, fontWeight = FontWeight.SemiBold)
                         Text("当前版本 v${BuildConfig.VERSION_NAME} (Build ${BuildConfig.VERSION_CODE})", color = c.secondaryText, fontSize = 13.sp)
                     }
                     UpdateStage.UPDATE_AVAILABLE -> {

@@ -1485,7 +1485,7 @@ class PrinterAppViewModel(application: Application) : AndroidViewModel(applicati
                     yMm = (heightMm - 8f) / 2f,
                     wMm = (widthMm - 8f).coerceAtLeast(12f),
                     hMm = 8f,
-                    text = "轻印 Pro 标签",
+                    text = "格物 标签",
                     fontSizePt = 12f,
                     bold = true,
                     align = TextAlignMode.CENTER
