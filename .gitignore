@@ -1,0 +1,30 @@
+# Android & Gradle build outputs
+*.apk
+*.aab
+*.ap_
+*.dex
+.gradle/
+.kotlin/
+build/
+app/build/
+captures/
+.externalNativeBuild/
+.cxx/
+
+# Local environment & IDE files
+local.properties
+.idea/
+*.iml
+*.ipr
+*.iws
+*.hprof
+.DS_Store
+Thumbs.db
+*.log
+*.tmp
+
+# Personal PCB project files & local backups
+*.epro
+*.epro2
+*.json.bak
+轻印Pro物料备份_*.json

@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Top label paper -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M36,24h36c2.2,0 4,1.8 4,4v14H32V28C32,25.8 33.8,24 36,24z" />
+    <!-- Printer body -->
+    <path
+        android:fillColor="#FFF2F2F7"
+        android:pathData="M28,40h52c4.4,0 8,3.6 8,8v18c0,4.4 -3.6,8 -8,8H28c-4.4,0 -8,-3.6 -8,-8V48C20,43.6 23.6,40 28,40z" />
+    <!-- Green LED dot -->
+    <path
+        android:fillColor="#FF34C759"
+        android:pathData="M74,50m-3,0a3,3 0,1 1,6 0a3,3 0,1 1,-6 0" />
+    <!-- Output slot -->
+    <path
+        android:fillColor="#FF1C1C1E"
+        android:pathData="M32,62h44v4H32z" />
+    <!-- Printed label coming out -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M34,64h40v18c0,2.2 -1.8,4 -4,4H38c-2.2,0 -4,-1.8 -4,-4V64z" />
+    <!-- Label text lines -->
+    <path
+        android:fillColor="#FF0A84FF"
+        android:pathData="M41,70h26v3H41z" />
+    <path
+        android:fillColor="#FF8E8E93"
+        android:pathData="M41,76h18v2.5H41z" />
+</vector>
