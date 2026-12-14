@@ -8,7 +8,7 @@
 [![Kotlin](https://img.shields.io/badge/Kotlin-Jetpack%20Compose-7F52FF?style=flat-square&logo=kotlin&logoColor=white)](#技术栈与架构)
 [![Printer](https://img.shields.io/badge/Niimbot-B2%20Pro%20300DPI%20BLE%20V4-0A84FF?style=flat-square)](#核心亮点)
 [![EasyEDA](https://img.shields.io/badge/EasyEDA%20Pro-.epro2%20%2F%20.epro%20%2F%20Cloud-FF2D95?style=flat-square)](#3-pcb-焊接助手嘉立创-eda-专业版)
-[![Release](https://img.shields.io/badge/Release-v2.2.0-orange?style=flat-square)](https://github.com/lison8080/QingYinPro-B2Pro/releases/latest)
+[![Release](https://img.shields.io/badge/Release-v2.2.0-orange?style=flat-square)](https://github.com/lison8080/GeWu/releases/latest)
 
 *格物致知，一格一物 —— 从拆开嘉立创料袋、贴标入盒，到看着 PCB 交互图纸逐颗焊接，一部手机 + 一台精臣 B2 Pro 全部搞定。*
 
@@ -83,7 +83,7 @@
 
 ## 下载体验
 
-直接前往 [Releases 页面](https://github.com/lison8080/QingYinPro-B2Pro/releases/latest) 下载最新的 `APK` 安装包（支持 Android 8.0 及以上，首次连接精臣 B2 Pro 请授予蓝牙与相机权限）。
+直接前往 [Releases 页面](https://github.com/lison8080/GeWu/releases/latest) 下载最新的 `APK` 安装包（支持 Android 8.0 及以上，首次连接精臣 B2 Pro 请授予蓝牙与相机权限）。
 
 ---
 
@@ -120,8 +120,8 @@ app/src/main/java/com/niimprint/b2pro/
 
 ```bash
 # 1. 克隆仓库
-git clone https://github.com/lison8080/QingYinPro-B2Pro.git
-cd QingYinPro-B2Pro
+git clone https://github.com/lison8080/GeWu.git
+cd GeWu
 
 # 2. 在项目根目录配置 Android SDK 路径（local.properties）
 echo "sdk.dir=/path/to/Android/Sdk" > local.properties
